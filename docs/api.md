@@ -10,7 +10,7 @@ Zwraca średni miks energetyczny Wielkiej Brytanii dla dziś, jutro i pojutrze. 
 - Ścieżka: `/api/energy-mix`
 - Parametry i body: brak
 
-Backend pobiera z Carbon Intensity API dane z endpointu `GET /generation/{from}/{to}` dla zakresu obejmującego te trzy dni. Daty w żądaniu do API źródłowego są przekazywane w formacie ISO 8601 UTC.
+Backend wyznacza dziś, jutro i pojutrze według kalendarza `Europe/London`. Pobiera z Carbon Intensity API dane z endpointu `GET /generation/{from}/{to}` dla tego zakresu. Granice londyńskich dni są chwilami czasu, które klient przekazuje do API źródłowego jako znaczniki ISO 8601 w UTC. Odpowiedź grupuje interwały według daty w Londynie.
 
 ### Odpowiedź `200 OK`
 
@@ -44,7 +44,7 @@ Backend pobiera z Carbon Intensity API dane z endpointu `GET /generation/{from}/
 - Backend oblicza średnie z dostępnych półgodzinnych interwałów dla danego dnia. Interwały nie są zwracane w odpowiedzi.
 - `percentage` oraz `averageCleanEnergyPercentage` to wartości procentowe z zakresu 0–100.
 - `averageCleanEnergyPercentage` jest sumą średnich udziałów źródeł `biomass`, `nuclear`, `hydro`, `wind` i `solar`, zgodnie z zadaniem. Pozostałe źródła, np. `imports` i `other`, są uwzględnione w `averageMix`, ale nie w sumie czystej energii.
-- `status` ma wartość `COMPLETE`, gdy dostępne są dane dla całego dnia, `PARTIAL`, gdy dostępne są tylko niektóre dane, albo `UNAVAILABLE`, gdy nie ma użytecznych danych. Przy danych częściowych średnia jest liczona tylko z dostępnych interwałów; braków nie traktuje się jako zera. Dla statusu `UNAVAILABLE` `averageMix` jest pustą tablicą, a `averageCleanEnergyPercentage` ma wartość `null`.
+- `status` ma wartość `COMPLETE`, gdy dostępne są dane dla całego londyńskiego dnia, `PARTIAL`, gdy dostępne są tylko niektóre dane, albo `UNAVAILABLE`, gdy nie ma użytecznych danych. Liczba półgodzinnych interwałów pełnego dnia zależy od zmiany czasu w Londynie i może wynosić 46, 48 albo 50. Przy danych częściowych średnia jest liczona tylko z dostępnych interwałów; braków nie traktuje się jako zera. Dla statusu `UNAVAILABLE` `averageMix` jest pustą tablicą, a `averageCleanEnergyPercentage` ma wartość `null`.
 - Niepełne dane dla jednego lub kilku dni nie przerywają całego żądania — endpoint zwraca `200 OK` i odpowiedni status przy każdym dniu.
 
 ### Błędy
@@ -86,13 +86,13 @@ Zwraca najczystsze dostępne okno ładowania o wybranej długości, na podstawie
 }
 ```
 
-- `startAt` i `endAt` to znaczniki ISO 8601 w UTC. Frontend może wyświetlić je w strefie `Europe/London`.
+- `startAt` i `endAt` to znaczniki ISO 8601 w UTC. Frontend wyświetla je w strefie `Europe/London`.
 - `averageCleanEnergyPercentage` to średni udział czystej energii w całym wybranym oknie, liczony z równych półgodzinnych interwałów. Za czyste źródła uznaje się `biomass`, `nuclear`, `hydro`, `wind` i `solar`.
 - `status` ma wartość `COMPLETE`, gdy prognoza obejmuje cały zakres wyszukiwania, albo `PARTIAL`, gdy dostępna jest tylko część danych. Przy statusie `PARTIAL` endpoint wybiera najlepsze okno spośród kompletnych, ciągłych okien możliwych do obliczenia z dostępnych danych.
 
 ### Reguły wyszukiwania
 
-- Zakres wyszukiwania obejmuje jutro i pojutrze według strefy `Europe/London`.
+- Zakres prognozy obejmuje dziś, jutro i pojutrze według strefy `Europe/London`; zakres wyszukiwania okna obejmuje jutro i pojutrze. Wszystkie granice zakresów i chwile interwałów są reprezentowane w backendzie jako UTC, a API źródłowe otrzymuje je w formacie UTC.
 - Kandydat na okno może rozpocząć się na granicy dowolnego półgodzinnego interwału. Długość `n` godzin wymaga `2 × n` kolejnych interwałów.
 - Okno może przechodzić przez północ i obejmować część obu dni.
 - Brakującego interwału nie wolno traktować jako udziału `0%` ani łączyć przez lukę.

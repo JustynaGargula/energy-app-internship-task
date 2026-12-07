@@ -1,4 +1,9 @@
-package app;
+package app.chargingwindow;
+
+import app.common.ApiExceptionHandler;
+import app.energydata.CarbonIntensityApiClient;
+import app.energydata.EnergyMixForecastService;
+import app.energymix.EnergyMixController;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -42,23 +47,32 @@ class ChargingWindowControllerTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private MockRestServiceServer upstream;
     private MockMvc mockMvc;
+    private MockMvc energyMixMockMvc;
 
     @BeforeEach
     void setUp() {
         RestClient.Builder restClientBuilder = RestClient.builder();
         upstream = MockRestServiceServer.bindTo(restClientBuilder).build();
-        ChargingWindowController controller = new ChargingWindowController(restClientBuilder, API_URL);
+        EnergyMixForecastService forecastService = new EnergyMixForecastService(
+                new CarbonIntensityApiClient(restClientBuilder, API_URL));
+        ChargingWindowController controller = new ChargingWindowController(forecastService);
+        EnergyMixController energyMixController = new EnergyMixController(forecastService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
-                .setControllerAdvice(new ChargingWindowErrorHandler())
+                .setControllerAdvice(new ApiExceptionHandler())
+                .build();
+        energyMixMockMvc = MockMvcBuilders.standaloneSetup(energyMixController)
+                .setControllerAdvice(new ApiExceptionHandler())
                 .build();
     }
 
     @Test
-    void fetchesForecastFromCarbonIntensityApiForTheTwoLondonForecastDays() throws Exception {
+    void fetchesOneSharedThreeDayForecastForBothEndpoints() throws Exception {
         upstream.expect(requestTo(sourceUrl()))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(forecastJson(index -> 50), MediaType.APPLICATION_JSON));
 
+        energyMixMockMvc.perform(get("/api/energy-mix"))
+                .andExpect(status().isOk());
         mockMvc.perform(get("/api/charging-window").param("durationHours", "3"))
                 .andExpect(status().isOk());
 
@@ -125,24 +139,25 @@ class ChargingWindowControllerTest {
     }
 
     private String sourceUrl() {
-        return API_URL + "/generation/" + SOURCE_FORMAT.format(rangeStart().atOffset(ZoneOffset.UTC))
-                + "/" + SOURCE_FORMAT.format(rangeEndExclusive().minus(Duration.ofMinutes(30)).atOffset(ZoneOffset.UTC));
+        Instant sourceStart = LocalDate.now(LONDON).atStartOfDay(LONDON).toInstant();
+        Instant sourceEnd = LocalDate.now(LONDON).plusDays(3).atStartOfDay(LONDON).toInstant()
+                .minus(Duration.ofMinutes(30));
+        return API_URL + "/generation/" + SOURCE_FORMAT.format(sourceStart.atOffset(ZoneOffset.UTC))
+                + "/" + SOURCE_FORMAT.format(sourceEnd.atOffset(ZoneOffset.UTC));
     }
 
     private Instant rangeStart() {
         return LocalDate.now(LONDON).plusDays(1).atStartOfDay(LONDON).toInstant();
     }
 
-    private Instant rangeEndExclusive() {
-        return LocalDate.now(LONDON).plusDays(3).atStartOfDay(LONDON).toInstant();
-    }
-
     private String forecastJson(IntToDoubleFunction cleanShareAtIndex) throws Exception {
         ObjectNode root = objectMapper.createObjectNode();
         ArrayNode intervals = root.putArray("data");
-        int index = 0;
-        for (Instant start = rangeStart(); start.isBefore(rangeEndExclusive()); start = start.plus(Duration.ofMinutes(30))) {
-            double cleanShare = cleanShareAtIndex.applyAsDouble(index++);
+        Instant sourceStart = LocalDate.now(LONDON).atStartOfDay(LONDON).toInstant();
+        Instant sourceEnd = LocalDate.now(LONDON).plusDays(3).atStartOfDay(LONDON).toInstant();
+        for (Instant start = sourceStart; start.isBefore(sourceEnd); start = start.plus(Duration.ofMinutes(30))) {
+            int index = (int) (Duration.between(rangeStart(), start).toMinutes() / 30);
+            double cleanShare = cleanShareAtIndex.applyAsDouble(index);
             ObjectNode interval = intervals.addObject();
             interval.put("from", DateTimeFormatter.ISO_INSTANT.format(start));
             ArrayNode mix = interval.putArray("generationmix");
@@ -150,6 +165,9 @@ class ChargingWindowControllerTest {
                 mix.addObject().put("fuel", fuel).put("perc", cleanShare / CLEAN_FUELS.size());
             }
             mix.addObject().put("fuel", "gas").put("perc", 100 - cleanShare);
+            mix.addObject().put("fuel", "coal").put("perc", 0);
+            mix.addObject().put("fuel", "imports").put("perc", 0);
+            mix.addObject().put("fuel", "other").put("perc", 0);
         }
         return objectMapper.writeValueAsString(root);
     }
