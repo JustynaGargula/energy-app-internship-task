@@ -38,7 +38,6 @@ Backend wyznacza dziś, jutro i pojutrze według kalendarza `Europe/London`. Pob
   ]
 }
 ```
-
 ### Reguły
 
 - Backend oblicza średnie z dostępnych półgodzinnych interwałów dla danego dnia. Interwały nie są zwracane w odpowiedzi.
@@ -108,5 +107,156 @@ Zwraca najczystsze dostępne okno ładowania o wybranej długości, na podstawie
 {
   "code": "INSUFFICIENT_FORECAST_DATA",
   "message": "Nie można wyznaczyć okna dla podanej długości na podstawie dostępnych prognoz."
+}
+```
+
+## Rezerwacje ładowarek
+
+Wszystkie czasy w żądaniach i odpowiedziach są znacznikami ISO 8601 ze strefą czasową, np. `2030-01-15T10:00:00Z`. Rezerwacje dotyczą konkretnej ładowarki i są zapisywane w bazie.
+
+### `GET /api/chargers`
+
+Zwraca ładowarki posortowane rosnąco według identyfikatora.
+
+Odpowiedź `200 OK`:
+
+```json
+{
+  "chargers": [
+    { "id": 1, "name": "ECH-001 — Northstar", "location": "London — King’s Cross" }
+  ]
+}
+```
+
+### `POST /api/reservations`
+
+Tworzy rezerwację.
+
+Żądanie:
+
+```json
+{
+  "chargerId": 2,
+  "startsAt": "2030-01-15T10:00:00Z",
+  "endsAt": "2030-01-15T12:00:00Z"
+}
+```
+
+Zasady walidacji:
+
+- ładowarka o podanym `chargerId` musi istnieć;
+- termin musi rozpoczynać się w przyszłości;
+- czas trwania musi wynosić od 1 do 6 pełnych godzin;
+- aktywna rezerwacja tej samej ładowarki nie może nachodzić na inną aktywną rezerwację. Rezerwacje różnych ładowarek mogą odbywać się równocześnie.
+
+Przy utworzeniu rezerwacji backend ponownie sprawdza dostępność i zapisuje ją atomowo. Wynik endpointu dostępności nie gwarantuje, że termin pozostanie wolny do chwili wysłania tego żądania.
+
+Odpowiedź `201 Created`:
+
+```json
+{
+  "id": 87,
+  "chargerId": 2,
+  "startsAt": "2030-01-15T10:00:00Z",
+  "endsAt": "2030-01-15T12:00:00Z",
+  "status": "ACTIVE",
+  "createdAt": "2030-01-01T09:30:00Z"
+}
+```
+
+Błędy:
+
+- `400 Bad Request` — brakujące lub nieprawidłowe dane, termin w przeszłości albo czas trwania poza zakresem.
+- `404 Not Found` — ładowarka nie istnieje.
+- `409 Conflict` — termin nachodzi na aktywną rezerwację tej samej ładowarki.
+
+### `GET /api/chargers/availability`
+
+Zwraca dostępność jednej ładowarki w kolejnych półgodzinnych interwałach wskazanego zakresu czasu.
+
+Wymagane parametry query:
+
+- `chargerId` — identyfikator ładowarki;
+- `from` — początek zakresu, znacznik ISO 8601 ze strefą czasową;
+- `to` — koniec zakresu, znacznik ISO 8601 ze strefą czasową; jest granicą wyłączną.
+
+`from` i `to` muszą przypadać na granice półgodzinnych interwałów, `from` musi być wcześniejsze niż `to`, a zakres nie może przekraczać 30 dni.
+
+Przykład: `/api/chargers/availability?chargerId=2&from=2030-01-15T10%3A00%3A00Z&to=2030-01-15T11%3A30%3A00Z`
+
+Odpowiedź `200 OK`:
+
+```json
+{
+  "chargerId": 2,
+  "from": "2030-01-15T10:00:00Z",
+  "to": "2030-01-15T11:30:00Z",
+  "intervals": [
+    {
+      "startsAt": "2030-01-15T10:00:00Z",
+      "endsAt": "2030-01-15T10:30:00Z",
+      "available": true
+    },
+    {
+      "startsAt": "2030-01-15T10:30:00Z",
+      "endsAt": "2030-01-15T11:00:00Z",
+      "available": false
+    },
+    {
+      "startsAt": "2030-01-15T11:00:00Z",
+      "endsAt": "2030-01-15T11:30:00Z",
+      "available": true
+    }
+  ]
+}
+```
+
+Interwały są uporządkowane chronologicznie, mają długość 30 minut i obejmują zakres od `from` włącznie do `to` wyłącznie. Wszystkie czasy w odpowiedzi są zwracane w UTC. `available` ma wartość `false`, jeśli dany interwał nachodzi na aktywną rezerwację tej ładowarki. Przed utworzeniem rezerwacji backend ponownie sprawdza konflikt, ponieważ dostępność może się zmienić po odczycie.
+
+Błędy:
+
+- `400 Bad Request` — brakujący lub nieprawidłowy parametr albo granice zakresu nie wypadają na półgodzinnych interwałach.
+- `404 Not Found` — ładowarka o podanym `chargerId` nie istnieje.
+- `400 Bad Request` — zakres przekracza 30 dni.
+### `GET /api/reservations`
+
+Zwraca rezerwacje wraz z ich statusem, posortowane rosnąco według `startsAt`. Status `CANCELLED` pozwala frontendowi wyświetlić historię anulowanych rezerwacji.
+
+Odpowiedź `200 OK`:
+
+```json
+{
+  "reservations": [
+    {
+      "id": 87,
+      "chargerId": 2,
+      "chargerName": "Ładowarka B",
+      "location": "Kraków",
+      "startsAt": "2030-01-15T10:00:00Z",
+      "endsAt": "2030-01-15T12:00:00Z",
+      "status": "ACTIVE",
+      "createdAt": "2030-01-01T09:30:00Z"
+    }
+  ]
+}
+```
+
+Ponieważ obecny zakres zadania nie obejmuje logowania ani kont użytkowników, w MVP endpoint zwraca rezerwacje zapisane w aplikacji. Po dodaniu uwierzytelniania powinien zwracać wyłącznie rezerwacje zalogowanego użytkownika.
+
+### `DELETE /api/reservations/{id}`
+
+Anuluje rezerwację o podanym identyfikatorze. Rekord pozostaje w bazie, a jego status zmienia się z `ACTIVE` na `CANCELLED`; zwolniony termin można ponownie zarezerwować.
+
+Przykład: `DELETE /api/reservations/87`
+
+- `204 No Content` — rezerwacja została anulowana.
+- `404 Not Found` — rezerwacja o podanym identyfikatorze nie istnieje.
+
+Przykładowy format błędu używany przez endpointy rezerwacji:
+
+```json
+{
+  "code": "RESERVATION_CONFLICT",
+  "message": "Wybrany termin jest już zajęty."
 }
 ```
