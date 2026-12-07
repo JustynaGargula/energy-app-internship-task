@@ -59,3 +59,54 @@ Backend pobiera z Carbon Intensity API dane z endpointu `GET /generation/{from}/
 }
 ```
 
+
+## `GET /api/charging-window`
+
+Zwraca najczystsze dostępne okno ładowania o wybranej długości, na podstawie prognoz miksu energetycznego dla jutra i pojutrza. Dane źródłowe są pobierane z [Carbon Intensity API — Generation Mix](https://carbon-intensity.github.io/api-definitions/?shell#get-generation-from-to).
+
+### Żądanie
+
+- Metoda: `GET`
+- Ścieżka: `/api/charging-window`
+- Wymagany parametr query `durationHours`: pełna liczba godzin od `1` do `6`, np. `/api/charging-window?durationHours=3`.
+- Body: brak
+
+### Odpowiedź `200 OK`
+
+```json
+{
+  "durationHours": 3,
+  "timezone": "Europe/London",
+  "status": "COMPLETE",
+  "window": {
+    "startAt": "2026-12-08T22:30:00Z",
+    "endAt": "2026-12-09T01:30:00Z",
+    "averageCleanEnergyPercentage": 72.4
+  }
+}
+```
+
+- `startAt` i `endAt` to znaczniki ISO 8601 w UTC. Frontend może wyświetlić je w strefie `Europe/London`.
+- `averageCleanEnergyPercentage` to średni udział czystej energii w całym wybranym oknie, liczony z równych półgodzinnych interwałów. Za czyste źródła uznaje się `biomass`, `nuclear`, `hydro`, `wind` i `solar`.
+- `status` ma wartość `COMPLETE`, gdy prognoza obejmuje cały zakres wyszukiwania, albo `PARTIAL`, gdy dostępna jest tylko część danych. Przy statusie `PARTIAL` endpoint wybiera najlepsze okno spośród kompletnych, ciągłych okien możliwych do obliczenia z dostępnych danych.
+
+### Reguły wyszukiwania
+
+- Zakres wyszukiwania obejmuje jutro i pojutrze według strefy `Europe/London`.
+- Kandydat na okno może rozpocząć się na granicy dowolnego półgodzinnego interwału. Długość `n` godzin wymaga `2 × n` kolejnych interwałów.
+- Okno może przechodzić przez północ i obejmować część obu dni.
+- Brakującego interwału nie wolno traktować jako udziału `0%` ani łączyć przez lukę.
+- Jeśli kilka okien ma taki sam średni udział czystej energii, wybierane jest to, które zaczyna się najwcześniej.
+
+### Błędy
+
+- `400 Bad Request` — brak parametru `durationHours`, wartość nie jest pełną liczbą albo jest poza zakresem `1–6`.
+- `502 Bad Gateway` — API źródłowe zwróciło niepoprawną odpowiedź.
+- `503 Service Unavailable` — API źródłowe jest niedostępne albo nie ma wystarczających ciągłych danych do wyznaczenia okna.
+
+```json
+{
+  "code": "INSUFFICIENT_FORECAST_DATA",
+  "message": "Nie można wyznaczyć okna dla podanej długości na podstawie dostępnych prognoz."
+}
+```
