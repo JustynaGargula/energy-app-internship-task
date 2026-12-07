@@ -223,7 +223,9 @@ function requestErrorMessage(requestError: unknown, fallback: string) {
   return requestError instanceof Error ? requestError.message : fallback
 }
 
-export default function ReservationSection() {
+type ReservationView = 'booking' | 'list' | 'calendar'
+
+export default function ReservationSection({ view }: { view: ReservationView }) {
   const [chargers, setChargers] = useState<Charger[]>([])
   const [chargerSearch, setChargerSearch] = useState('')
   const [selectedChargerId, setSelectedChargerId] = useState<number | null>(null)
@@ -505,7 +507,8 @@ export default function ReservationSection() {
   }
 
   return (
-    <section className="reservation-section" aria-labelledby="reservation-title">
+    <div className={view === 'booking' ? 'reservation-section' : 'reservation-view-shell'}>
+      {view === 'booking' && <>
       <div className="reservation-intro">
         <p className="eyebrow">Zarezerwuj termin</p>
         <h2 id="reservation-title">Wybór ładowarki i utworzenie rezerwacji</h2>
@@ -682,8 +685,9 @@ export default function ReservationSection() {
 
         </div>
       )}
+      </>}
 
-      <section className="reservation-list-panel" aria-labelledby="reservation-list-title">
+      {view === 'list' && <section className="reservation-list-panel" aria-labelledby="reservation-list-title">
         <div className="reservation-list-heading">
           <div>
             <p className="eyebrow">Zarządzaj rezerwacjami</p>
@@ -728,9 +732,9 @@ export default function ReservationSection() {
             })}
           </ul>
         )}
-      </section>
+      </section>}
 
-      <section className="reservation-calendar-panel" aria-labelledby="reservation-calendar-title">
+      {view === 'calendar' && <section className="reservation-calendar-panel" aria-labelledby="reservation-calendar-title">
         <div className="reservation-calendar-heading">
           <div>
             <p className="eyebrow">Widok miesięczny</p>
@@ -786,7 +790,7 @@ export default function ReservationSection() {
             ? '1 aktywna rezerwacja w tym miesiącu'
             : `Ilość rezerwacji w tym miesiącu: ${activeReservationsInMonth.length}`}
         </p>
-      </section>
-    </section>
+      </section>}
+    </div>
   )
 }
