@@ -224,6 +224,8 @@ function requestErrorMessage(requestError: unknown, fallback: string) {
 }
 
 type ReservationView = 'booking' | 'list' | 'calendar'
+type ReservationStatusFilter = 'all' | 'ACTIVE' | 'CANCELLED'
+type ReservationSort = 'date-nearest' | 'date-farthest' | 'charger-a-z' | 'charger-z-a'
 
 export default function ReservationSection({ view }: { view: ReservationView }) {
   const [chargers, setChargers] = useState<Charger[]>([])
@@ -245,6 +247,9 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
   const [reservationsError, setReservationsError] = useState<string | null>(null)
   const [cancellingReservationId, setCancellingReservationId] = useState<number | null>(null)
   const [cancellationError, setCancellationError] = useState<string | null>(null)
+  const [reservationChargerFilter, setReservationChargerFilter] = useState('all')
+  const [reservationStatusFilter, setReservationStatusFilter] = useState<ReservationStatusFilter>('all')
+  const [reservationSort, setReservationSort] = useState<ReservationSort>('date-nearest')
   const [refreshKey, setRefreshKey] = useState(0)
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = londonDateParts(new Date())
@@ -380,11 +385,26 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
       return Date.parse(slot.startsAt) === Date.parse(selectedSlots[index - 1].endsAt)
     })
   const selectedCharger = chargers.find((charger) => charger.id === selectedChargerId)
-  const sortedReservations = [...reservations].sort(
-    (first, second) => Number(second.status === 'ACTIVE') - Number(first.status === 'ACTIVE')
-      || Date.parse(first.startsAt) - Date.parse(second.startsAt)
-      || Date.parse(first.createdAt) - Date.parse(second.createdAt),
+  const reservationChargerOptions = [...new Map(reservations.map((reservation) => [
+    reservation.chargerId,
+    {
+      id: reservation.chargerId,
+      name: reservation.chargerName ?? 'Ładowarka',
+      location: reservation.location ?? '',
+    },
+  ])).values()].sort((first, second) => first.name.localeCompare(second.name, 'pl-PL'))
+  const filteredReservations = reservations.filter((reservation) =>
+    (reservationChargerFilter === 'all' || String(reservation.chargerId) === reservationChargerFilter)
+      && (reservationStatusFilter === 'all' || reservation.status === reservationStatusFilter),
   )
+  const sortedReservations = [...filteredReservations].sort((first, second) => {
+    const dateOrder = Date.parse(first.startsAt) - Date.parse(second.startsAt)
+    const chargerOrder = (first.chargerName ?? '').localeCompare(second.chargerName ?? '', 'pl-PL')
+    if (reservationSort === 'date-nearest') return dateOrder
+    if (reservationSort === 'date-farthest') return -dateOrder
+    if (reservationSort === 'charger-z-a') return -chargerOrder || dateOrder
+    return chargerOrder || dateOrder
+  })
   const calendarYear = calendarMonth.getUTCFullYear()
   const calendarMonthIndex = calendarMonth.getUTCMonth()
   const calendarFirstDayOffset = (new Date(Date.UTC(calendarYear, calendarMonthIndex, 1)).getUTCDay() + 6) % 7
@@ -692,14 +712,50 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
           <div>
             <p className="eyebrow">Zarządzaj rezerwacjami</p>
             <h2 id="reservation-list-title">Lista rezerwacji</h2>
-            <p>Najbliższe terminy są wyświetlane jako pierwsze.</p>
+            <p>Filtruj według ładowarki lub statusu albo zmień kolejność wyświetlania.</p>
           </div>
         </div>
+        {reservations.length > 0 && (
+          <div className="reservation-list-filters">
+            <label>
+              Ładowarka
+              <select value={reservationChargerFilter} onChange={(event) => setReservationChargerFilter(event.target.value)}>
+                <option value="all">Wszystkie ładowarki</option>
+                {reservationChargerOptions.map((charger) => (
+                  <option value={String(charger.id)} key={charger.id}>{charger.name}{charger.location ? ` · ${charger.location}` : ''}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Status
+              <select value={reservationStatusFilter} onChange={(event) => setReservationStatusFilter(event.target.value as ReservationStatusFilter)}>
+                <option value="all">Wszystkie statusy</option>
+                <option value="ACTIVE">Aktywne</option>
+                <option value="CANCELLED">Anulowane</option>
+              </select>
+            </label>
+            <label>
+              Sortuj według
+              <select value={reservationSort} onChange={(event) => setReservationSort(event.target.value as ReservationSort)}>
+                <option value="date-nearest">Data · najbliższa</option>
+                <option value="date-farthest">Data · najdalsza</option>
+                <option value="charger-a-z">Ładowarka · A–Z</option>
+                <option value="charger-z-a">Ładowarka · Z–A</option>
+              </select>
+            </label>
+          </div>
+        )}
         {reservationsLoading && <p className="reservation-list-message">Pobieram rezerwacje…</p>}
         {reservationsError && <p className="reservation-error" role="alert">{reservationsError}</p>}
         {cancellationError && <p className="reservation-error" role="alert">{cancellationError}</p>}
-        {!reservationsLoading && !reservationsError && sortedReservations.length === 0 && (
+        {!reservationsLoading && !reservationsError && reservations.length === 0 && (
           <p className="reservation-list-message">Brak zapisanych rezerwacji.</p>
+        )}
+        {!reservationsLoading && !reservationsError && reservations.length > 0 && sortedReservations.length === 0 && (
+          <p className="reservation-list-message">Brak rezerwacji pasujących do wybranych filtrów.</p>
+        )}
+        {!reservationsLoading && !reservationsError && sortedReservations.length > 0 && (
+          <p className="reservation-list-count">Wyświetlono {sortedReservations.length} z {reservations.length} rezerwacji.</p>
         )}
         {!reservationsLoading && sortedReservations.length > 0 && (
           <ul className="reservation-list-items">

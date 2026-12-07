@@ -129,6 +129,11 @@ h1 { margin-bottom: 0.65rem; font-family: Manrope, sans-serif; font-size: clamp(
 .reservation-list-heading .eyebrow { margin-bottom: 0.55rem; }
 .reservation-list-heading h2 { margin: 0 0 0.4rem; color: #293a40; font: 700 clamp(1.35rem, 2.3vw, 1.8rem) Manrope, sans-serif; letter-spacing: -0.035em; }
 .reservation-list-heading p:last-child, .reservation-list-message { margin: 0; color: #77868d; font-size: 0.78rem; }
+.reservation-list-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; margin-bottom: 0.9rem; }
+.reservation-list-filters label { display: grid; gap: 0.35rem; color: #48594d; font-size: 0.72rem; font-weight: 700; }
+.reservation-list-filters select { width: 100%; min-width: 0; height: 40px; padding: 0 0.65rem; border: 1px solid #dfe7e5; border-radius: 9px; background: #fff; color: #35474f; font: 500 0.75rem 'DM Sans', sans-serif; }
+.reservation-list-filters select:focus-visible { outline: 2px solid #9bb9a0; outline-offset: 2px; }
+.reservation-list-count { margin: 0 0 0.55rem; color: #77868d; font-size: 0.69rem; }
 .reservation-list-items { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .reservation-list-item { display: grid; grid-template-columns: minmax(120px, 0.9fr) minmax(190px, 1.2fr) auto auto; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border: 1px solid #e4ebef; border-radius: 11px; background: #fff; }
 .reservation-list-details { display: grid; gap: 0.18rem; min-width: 0; }
