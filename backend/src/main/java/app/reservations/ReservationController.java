@@ -90,7 +90,7 @@ public class ReservationController {
 
     private static ReservationApiException conflict() {
         return new ReservationApiException(HttpStatus.CONFLICT, "RESERVATION_CONFLICT",
-                "Wybrany termin jest już zajęty.");
+                "Ten termin został już zarezerwowany. Wybierz inny dostępny termin.");
     }
 
     public record ReservationRequest(long chargerId, Instant startsAt, Instant endsAt) { }

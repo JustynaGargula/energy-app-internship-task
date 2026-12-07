@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import ReservationSection from './ReservationSection'
 
 type FuelShare = {
   fuel: string
@@ -338,6 +339,8 @@ function App() {
             </div>
           </div>
         )}
+
+        <ReservationSection />
 
         <section className="charging-window-section" aria-labelledby="charging-window-title">
           <div className="charging-window-copy">

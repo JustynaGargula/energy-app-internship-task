@@ -257,6 +257,6 @@ Przykładowy format błędu używany przez endpointy rezerwacji:
 ```json
 {
   "code": "RESERVATION_CONFLICT",
-  "message": "Wybrany termin jest już zajęty."
+  "message": "Ten termin został już zarezerwowany. Wybierz inny dostępny termin."
 }
 ```
