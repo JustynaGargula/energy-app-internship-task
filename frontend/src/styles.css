@@ -167,6 +167,15 @@ h1 { margin-bottom: 0.65rem; font-family: Manrope, sans-serif; font-size: clamp(
 .calendar-month-navigation button { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #d5e0e8; border-radius: 9px; background: #fff; color: #3a5870; font-size: 1.45rem; line-height: 1; cursor: pointer; }
 .calendar-month-navigation button:hover { border-color: #9fbad3; background: #f1f6fb; }
 .reservation-calendar-scroll { overflow-x: auto; padding-bottom: 0.35rem; }
+.reservation-calendar-agenda { display: none; }
+.reservation-calendar-agenda-day { display: grid; grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1.2fr); align-items: start; gap: 0.7rem; padding: 0.7rem; border: 1px solid #e3e9ed; border-radius: 11px; background: #fff; }
+.reservation-calendar-agenda-day h3 { margin: 0; color: #35474f; font: 700 0.78rem 'DM Sans', sans-serif; line-height: 1.4; text-transform: capitalize; }
+.reservation-calendar-agenda-events { display: grid; gap: 0.45rem; min-width: 0; }
+.calendar-agenda-reservation { display: grid; grid-template-columns: minmax(4.1rem, auto) minmax(0, 1fr); gap: 0.15rem 0.55rem; min-width: 0; padding: 0.5rem 0.6rem; border-left: 3px solid #86acd3; border-radius: 5px; background: #eef5fb; }
+.calendar-agenda-reservation > strong { grid-row: 1 / span 2; align-self: center; color: #34516a; font-size: 0.72rem; white-space: nowrap; }
+.calendar-agenda-reservation > span { overflow: hidden; color: #617583; font-size: 0.68rem; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-agenda-reservation > .calendar-reservation-location { color: #8a989e; font-size: 0.62rem; }
+.reservation-calendar-agenda-empty { margin: 0; padding: 1rem; border: 1px solid #e3e9ed; border-radius: 11px; color: #77868d; font-size: 0.8rem; text-align: center; }
 .reservation-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(88px, 1fr)); min-width: 700px; gap: 1px; overflow: hidden; border: 1px solid #e3e9ed; border-radius: 12px; background: #e3e9ed; }
 .reservation-calendar-weekday { padding: 0.55rem 0.65rem; background: #f2f7fa; color: #62737c; font-size: 0.68rem; font-weight: 700; text-align: center; }
 .reservation-calendar-day { min-height: 112px; padding: 0.45rem; background: #fff; }
@@ -241,6 +250,14 @@ h1 { margin-bottom: 0.65rem; font-family: Manrope, sans-serif; font-size: clamp(
   .schedule-panel { padding: 0.85rem; }
   .schedule-heading { flex-direction: column; }
   .schedule-legend { justify-content: flex-start; }
+  .schedule-timeline-navigation { grid-template-columns: 30px minmax(0, 1fr) 30px; gap: 0.35rem; }
+  .schedule-window-arrow { width: 30px; flex-basis: 30px; }
+  .schedule-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .schedule-timeline { width: max-content; min-width: 100%; gap: 4px; }
+  .schedule-timeline-slot { grid-template-rows: 18px 44px; width: 28px; flex: 0 0 28px; }
+  .schedule-slot { width: 100%; }
+  .schedule-hour-label { width: max-content; justify-self: center; font-size: 0.62rem; white-space: nowrap; }
+  .schedule-slot { height: 44px; border-radius: 6px; }
   .selected-charger-summary { align-items: flex-start; }
   .timezone-chip { align-self: center; }
   .reservation-action-row { align-items: stretch; flex-direction: column; }
@@ -248,6 +265,8 @@ h1 { margin-bottom: 0.65rem; font-family: Manrope, sans-serif; font-size: clamp(
   .reservation-calendar-panel { padding: 1.15rem; }
   .reservation-calendar-heading { align-items: flex-start; flex-direction: column; }
   .calendar-month-navigation { align-self: stretch; justify-content: space-between; }
+  .reservation-calendar-scroll { display: none; }
+  .reservation-calendar-agenda { display: grid; gap: 0.55rem; }
   .reservation-list-item { grid-template-columns: minmax(0, 1fr) auto; }
   .reservation-list-time { grid-column: 1; }
   .reservation-status { justify-self: end; }
@@ -263,4 +282,10 @@ h1 { margin-bottom: 0.65rem; font-family: Manrope, sans-serif; font-size: clamp(
 }
 @media (max-width: 430px) {
   .header-note { max-width: 125px; line-height: 1.3; }
+  .reservation-calendar-agenda-day { grid-template-columns: 1fr; gap: 0.55rem; }
+  .schedule-panel { padding: 0.7rem; }
+  .schedule-timeline-navigation { grid-template-columns: 28px minmax(0, 1fr) 28px; gap: 0.25rem; }
+  .schedule-window-arrow { width: 28px; flex-basis: 28px; }
+  .schedule-timeline-slot { width: 26px; flex-basis: 26px; }
+  .schedule-timeline { gap: 4px; }
 }

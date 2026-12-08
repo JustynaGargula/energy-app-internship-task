@@ -3,6 +3,7 @@ import {
   calendarWeekdays,
   formatCalendarReservationTime,
   formatReservationRange,
+  londonDayFormatter,
   londonDateKey,
   londonDateParts,
   londonMonthFormatter,
@@ -43,6 +44,19 @@ export default function ReservationCalendarView({ reservations }: { reservations
     const reservationDate = londonDateParts(new Date(reservation.startsAt))
     return reservationDate.year === calendarYear && reservationDate.month === calendarMonthIndex + 1
   })
+  const agendaDays = useMemo(() => {
+    const days = new Map<string, { date: Date; reservations: ReservationResponse[] }>()
+    activeReservationsInMonth.forEach((reservation) => {
+      const start = new Date(reservation.startsAt)
+      const key = londonDateKey(start)
+      const day = days.get(key) ?? { date: start, reservations: [] }
+      day.reservations.push(reservation)
+      days.set(key, day)
+    })
+    return [...days.entries()]
+      .sort(([firstDate], [secondDate]) => firstDate.localeCompare(secondDate))
+      .map(([key, day]) => ({ key, ...day }))
+  }, [activeReservationsInMonth])
 
   return (
     <section className="reservation-calendar-panel" aria-labelledby="reservation-calendar-title">
@@ -99,6 +113,24 @@ export default function ReservationCalendarView({ reservations }: { reservations
             )
           })}
         </div>
+      </div>
+      <div className="reservation-calendar-agenda" aria-label="Rezerwacje w tym miesiącu">
+        {agendaDays.length === 0 ? (
+          <p className="reservation-calendar-agenda-empty">Brak aktywnych rezerwacji w tym miesiącu.</p>
+        ) : agendaDays.map((day) => (
+          <section className="reservation-calendar-agenda-day" key={day.key}>
+            <h3>{londonDayFormatter.format(day.date)}</h3>
+            <div className="reservation-calendar-agenda-events">
+              {day.reservations.map((reservation) => (
+                <article className="calendar-agenda-reservation" key={reservation.id}>
+                  <strong>{formatCalendarReservationTime(reservation.startsAt, reservation.endsAt)}</strong>
+                  <span>{reservation.chargerName ?? 'Ładowarka'}</span>
+                  {reservation.location && <span className="calendar-reservation-location">{reservation.location}</span>}
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
       <p className="reservation-calendar-count">
         {activeReservationsInMonth.length === 1

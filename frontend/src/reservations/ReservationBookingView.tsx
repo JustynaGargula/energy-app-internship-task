@@ -25,6 +25,8 @@ type ReservationBookingViewProps = {
   onCreateReservation(chargerId: number, startsAt: string, endsAt: string): Promise<number | null>
 }
 
+const MOBILE_SCHEDULE_QUERY = '(max-width: 760px)'
+
 export default function ReservationBookingView({
   chargers,
   chargerLoading,
@@ -44,6 +46,25 @@ export default function ReservationBookingView({
   const [availabilityError, setAvailabilityError] = useState<string | null>(null)
   const [windowShift, setWindowShift] = useState(0)
   const [selection, setSelection] = useState<ReservationSelection | null>(null)
+  const [isCompactSchedule, setIsCompactSchedule] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.(MOBILE_SCHEDULE_QUERY).matches === true,
+  )
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.(MOBILE_SCHEDULE_QUERY)
+    if (!mediaQuery) return
+
+    const updateScheduleSize = (event: MediaQueryListEvent | MediaQueryList) => {
+      setIsCompactSchedule(event.matches)
+      setWindowShift(0)
+    }
+    if (mediaQuery.addEventListener) mediaQuery.addEventListener('change', updateScheduleSize)
+    else mediaQuery.addListener(updateScheduleSize)
+    return () => {
+      if (mediaQuery.removeEventListener) mediaQuery.removeEventListener('change', updateScheduleSize)
+      else mediaQuery.removeListener(updateScheduleSize)
+    }
+  }, [])
 
   useEffect(() => {
     if (selectedChargerId === null) {
@@ -99,7 +120,8 @@ export default function ReservationBookingView({
   )
   const allSlots = scheduleDays.flatMap((day) => day.slots)
   const halfHourMs = 30 * 60 * 1000
-  const windowDurationMs = 12 * 60 * 60 * 1000
+  const windowHours = isCompactSchedule ? 4 : 12
+  const windowDurationMs = windowHours * 60 * 60 * 1000
   const initialWindowStart = Math.floor(Date.now() / halfHourMs) * halfHourMs
   const visibleWindowStart = initialWindowStart + windowShift * windowDurationMs
   const visibleWindowEnd = visibleWindowStart + windowDurationMs
@@ -260,7 +282,7 @@ export default function ReservationBookingView({
         <div className="schedule-panel">
           <div className="schedule-heading">
             <div>
-              <h3>Dostępność w 12-godzinnym oknie</h3>
+              <h3>Dostępność w {windowHours}-godzinnym oknie</h3>
               <p>Kliknij pierwszy, a następnie ostatni blok wybranego terminu.</p>
               <strong className="schedule-window-range">
                 {londonDateTimeFormatter.format(new Date(visibleWindowStart))} – {londonDateTimeFormatter.format(new Date(visibleWindowEnd))}
@@ -277,8 +299,8 @@ export default function ReservationBookingView({
             <button
               type="button"
               className="schedule-window-arrow schedule-window-arrow-left"
-              aria-label="Poprzednie 12 godzin"
-              title="Poprzednie 12 godzin"
+              aria-label={`Poprzednie ${windowHours} godzin${windowHours === 4 ? 'y' : ''}`}
+              title={`Poprzednie ${windowHours} godzin${windowHours === 4 ? 'y' : ''}`}
               disabled={!canShowPreviousWindow}
               onClick={() => setWindowShift((shift) => shift - 1)}
             />
@@ -312,8 +334,8 @@ export default function ReservationBookingView({
             <button
               type="button"
               className="schedule-window-arrow schedule-window-arrow-right"
-              aria-label="Następne 12 godzin"
-              title="Następne 12 godzin"
+              aria-label={`Następne ${windowHours} godzin${windowHours === 4 ? 'y' : ''}`}
+              title={`Następne ${windowHours} godzin${windowHours === 4 ? 'y' : ''}`}
               disabled={!canShowNextWindow}
               onClick={() => setWindowShift((shift) => shift + 1)}
             />
