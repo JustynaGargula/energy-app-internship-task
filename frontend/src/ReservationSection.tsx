@@ -227,6 +227,7 @@ type ReservationView = 'booking' | 'list' | 'calendar'
 type ReservationStatus = 'ACTIVE' | 'CANCELLED' | 'PAST'
 type ReservationStatusFilter = 'all' | ReservationStatus
 type ReservationSort = 'date-nearest' | 'date-farthest' | 'charger-a-z' | 'charger-z-a'
+const reservationStatusOrder: Record<ReservationStatus, number> = { ACTIVE: 0, PAST: 1, CANCELLED: 2 }
 
 export default function ReservationSection({ view }: { view: ReservationView }) {
   const [chargers, setChargers] = useState<Charger[]>([])
@@ -399,6 +400,9 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
       && (reservationStatusFilter === 'all' || reservation.status === reservationStatusFilter),
   )
   const sortedReservations = [...filteredReservations].sort((first, second) => {
+    const groupOrder = reservationStatusOrder[first.status] - reservationStatusOrder[second.status]
+    if (groupOrder !== 0) return groupOrder
+
     const dateOrder = Date.parse(first.startsAt) - Date.parse(second.startsAt)
     const chargerOrder = (first.chargerName ?? '').localeCompare(second.chargerName ?? '', 'pl-PL')
     if (reservationSort === 'date-nearest') return dateOrder
@@ -736,15 +740,33 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
                 <option value="PAST">Minione</option>
               </select>
             </label>
-            <label>
-              Sortuj według
-              <select value={reservationSort} onChange={(event) => setReservationSort(event.target.value as ReservationSort)}>
+            <div className="reservation-sort-filter">
+              <div className="reservation-sort-label-row">
+                <label htmlFor="reservation-sort">Sortuj według</label>
+                <span className="reservation-sort-help-wrap">
+                  <button
+                    type="button"
+                    className="reservation-sort-help"
+                    aria-label="Jak działa sortowanie?"
+                    aria-describedby="reservation-sort-tooltip"
+                  >?
+                  </button>
+                  <span id="reservation-sort-tooltip" role="tooltip" className="reservation-sort-tooltip">
+                    Najpierw wyświetlane są aktywne, potem minione, a na końcu anulowane rezerwacje. Wybrane sortowanie działa osobno w każdej grupie.
+                  </span>
+                </span>
+              </div>
+              <select
+                id="reservation-sort"
+                value={reservationSort}
+                onChange={(event) => setReservationSort(event.target.value as ReservationSort)}
+              >
                 <option value="date-nearest">Data · najbliższa</option>
                 <option value="date-farthest">Data · najdalsza</option>
                 <option value="charger-a-z">Ładowarka · A–Z</option>
                 <option value="charger-z-a">Ładowarka · Z–A</option>
               </select>
-            </label>
+            </div>
           </div>
         )}
         {reservationsLoading && <p className="reservation-list-message">Pobieram rezerwacje…</p>}
