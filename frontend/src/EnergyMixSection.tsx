@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiUrl } from './api'
 
 type FuelShare = {
   fuel: string
@@ -190,7 +191,7 @@ export default function EnergyMixSection() {
     const controller = new AbortController()
     async function loadEnergyMix() {
       try {
-        const response = await fetch('/api/energy-mix', { signal: controller.signal })
+        const response = await fetch(apiUrl('/api/energy-mix'), { signal: controller.signal })
         if (response.status === 404) {
           throw new Error('Backend nie udostępnia endpointu /api/energy-mix. Uruchom ponownie backend, aby wczytać aktualny kod.')
         }

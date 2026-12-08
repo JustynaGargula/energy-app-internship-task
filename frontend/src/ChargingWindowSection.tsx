@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiUrl } from './api'
 import type { FormEvent } from 'react'
 
 type ChargingWindowResponse = {
@@ -63,7 +64,7 @@ export default function ChargingWindowSection() {
     setChargingWindowError(null)
     setChargingWindow(null)
     try {
-      const response = await fetch(`/api/charging-window?durationHours=${encodeURIComponent(durationHours)}`)
+      const response = await fetch(apiUrl(`/api/charging-window?durationHours=${encodeURIComponent(durationHours)}`))
       const body = await response.json().catch(() => null) as ChargingWindowResponse | { message?: string } | null
       if (!response.ok) {
         throw new Error(body && 'message' in body && body.message

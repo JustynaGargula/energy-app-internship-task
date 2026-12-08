@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { apiUrl } from './api'
 
 type Charger = {
   id: number
@@ -263,7 +264,7 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
 
     async function loadChargers() {
       try {
-        const response = await fetch('/api/chargers', { signal: controller.signal })
+        const response = await fetch(apiUrl('/api/chargers'), { signal: controller.signal })
         if (!response.ok) {
           throw new Error(await responseError(response, `Nie udało się pobrać ładowarek (błąd ${response.status}).`))
         }
@@ -288,7 +289,7 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
       setReservationsLoading(true)
       setReservationsError(null)
       try {
-        const response = await fetch('/api/reservations', { signal: controller.signal })
+        const response = await fetch(apiUrl('/api/reservations'), { signal: controller.signal })
         if (!response.ok) {
           throw new Error(await responseError(response, `Nie udało się pobrać rezerwacji (błąd ${response.status}).`))
         }
@@ -334,7 +335,7 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
       })
 
       try {
-        const response = await fetch(`/api/chargers/availability?${query}`, { signal: controller.signal })
+        const response = await fetch(apiUrl(`/api/chargers/availability?${query}`), { signal: controller.signal })
         if (!response.ok) {
           throw new Error(await responseError(response, `Nie udało się pobrać dostępności (błąd ${response.status}).`))
         }
@@ -482,7 +483,7 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
     setReservationSuccess(null)
 
     try {
-      const response = await fetch('/api/reservations', {
+      const response = await fetch(apiUrl('/api/reservations'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -516,7 +517,7 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
     setCancellingReservationId(reservationId)
     setCancellationError(null)
     try {
-      const response = await fetch(`/api/reservations/${reservationId}`, { method: 'DELETE' })
+      const response = await fetch(apiUrl(`/api/reservations/${reservationId}`), { method: 'DELETE' })
       if (!response.ok) {
         throw new Error(await responseError(response, `Nie udało się anulować rezerwacji (błąd ${response.status}).`))
       }
