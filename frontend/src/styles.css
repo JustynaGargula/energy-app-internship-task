@@ -144,6 +144,7 @@ h1 { margin-bottom: 0.65rem; font-family: Manrope, sans-serif; font-size: clamp(
 .reservation-status { padding: 0.3rem 0.5rem; border-radius: 99px; font-size: 0.65rem; font-weight: 700; white-space: nowrap; }
 .reservation-status-active { background: #edf5ef; color: #44704f; }
 .reservation-status-cancelled { background: #f0f2f3; color: #78838a; }
+.reservation-status-past { background: #edf1f7; color: #5e6f84; }
 .cancel-reservation-button { min-height: 34px; padding: 0 0.7rem; border: 1px solid #e6c6c1; border-radius: 8px; background: #fff; color: #a64e43; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
 .cancel-reservation-button:hover:not(:disabled) { background: #fff5f3; border-color: #d6a49c; }
 .cancel-reservation-button:disabled { opacity: 0.58; cursor: wait; }

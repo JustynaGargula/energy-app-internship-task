@@ -33,6 +33,7 @@ public class ReservationController {
 
     @GetMapping
     public ReservationsResponse getReservations() {
+        reservationRepository.markPastReservations();
         return new ReservationsResponse(reservationRepository.findAll().stream()
                 .map(ReservationView::from)
                 .toList());

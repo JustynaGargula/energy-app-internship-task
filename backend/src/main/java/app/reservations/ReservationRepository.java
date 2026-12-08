@@ -38,6 +38,14 @@ public class ReservationRepository {
                 result.getTimestamp("created_at").toInstant()));
     }
 
+    public int markPastReservations() {
+        return jdbcTemplate.update("""
+                UPDATE reservations
+                SET status = 'PAST'
+                WHERE status = 'ACTIVE' AND end_at <= CURRENT_TIMESTAMP
+                """);
+    }
+
     public boolean existsActiveOverlap(long chargerId, Instant startsAt, Instant endsAt) {
         Boolean exists = jdbcTemplate.queryForObject("""
                 SELECT EXISTS (

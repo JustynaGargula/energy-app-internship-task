@@ -44,7 +44,7 @@ type ReservationResponse = {
   location?: string
   startsAt: string
   endsAt: string
-  status: string
+  status: ReservationStatus
   createdAt: string
 }
 
@@ -224,7 +224,8 @@ function requestErrorMessage(requestError: unknown, fallback: string) {
 }
 
 type ReservationView = 'booking' | 'list' | 'calendar'
-type ReservationStatusFilter = 'all' | 'ACTIVE' | 'CANCELLED'
+type ReservationStatus = 'ACTIVE' | 'CANCELLED' | 'PAST'
+type ReservationStatusFilter = 'all' | ReservationStatus
 type ReservationSort = 'date-nearest' | 'date-farthest' | 'charger-a-z' | 'charger-z-a'
 
 export default function ReservationSection({ view }: { view: ReservationView }) {
@@ -732,6 +733,7 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
                 <option value="all">Wszystkie statusy</option>
                 <option value="ACTIVE">Aktywne</option>
                 <option value="CANCELLED">Anulowane</option>
+                <option value="PAST">Minione</option>
               </select>
             </label>
             <label>
@@ -760,7 +762,9 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
         {!reservationsLoading && sortedReservations.length > 0 && (
           <ul className="reservation-list-items">
             {sortedReservations.map((reservation) => {
-              const cancelled = reservation.status === 'CANCELLED'
+              const statusLabel = reservation.status === 'CANCELLED'
+                ? 'Anulowana'
+                : reservation.status === 'PAST' ? 'Miniona' : 'Aktywna'
               return (
                 <li className="reservation-list-item" key={reservation.id} data-reservation-id={reservation.id}>
                   <div className="reservation-list-details">
@@ -770,10 +774,10 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
                   <div className="reservation-list-time">
                     <strong>{formatReservationRange(reservation.startsAt, reservation.endsAt)}</strong>
                   </div>
-                  <span className={`reservation-status ${cancelled ? 'reservation-status-cancelled' : 'reservation-status-active'}`}>
-                    {cancelled ? 'Anulowana' : 'Aktywna'}
+                  <span className={`reservation-status reservation-status-${reservation.status.toLowerCase()}`}>
+                    {statusLabel}
                   </span>
-                  {!cancelled && (
+                  {reservation.status === 'ACTIVE' && (
                     <button
                       type="button"
                       className="cancel-reservation-button"

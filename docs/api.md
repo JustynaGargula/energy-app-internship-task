@@ -220,7 +220,13 @@ Błędy:
 - `400 Bad Request` — zakres przekracza 30 dni.
 ### `GET /api/reservations`
 
-Zwraca rezerwacje wraz z ich statusem, posortowane rosnąco według `startsAt`. Status `CANCELLED` pozwala frontendowi wyświetlić historię anulowanych rezerwacji.
+Zwraca rezerwacje wraz z ich statusem, posortowane rosnąco według `startsAt`. Przed zwróceniem listy backend zmienia status `ACTIVE` na `PAST` dla rezerwacji, których `endsAt` już minął.
+
+Pole `status` ma jedną z wartości:
+
+- `ACTIVE` — rezerwacja jeszcze się nie zakończyła;
+- `CANCELLED` — rezerwacja została anulowana;
+- `PAST` — rezerwacja zakończyła się i nie jest już aktywna.
 
 Odpowiedź `200 OK`:
 
@@ -245,7 +251,7 @@ Ponieważ obecny zakres zadania nie obejmuje logowania ani kont użytkowników, 
 
 ### `DELETE /api/reservations/{id}`
 
-Anuluje rezerwację o podanym identyfikatorze. Rekord pozostaje w bazie, a jego status zmienia się z `ACTIVE` na `CANCELLED`; zwolniony termin można ponownie zarezerwować.
+Anuluje rezerwację o podanym identyfikatorze. Rekord pozostaje w bazie, a jego status zmienia się z `ACTIVE` na `CANCELLED`; zwolniony termin można ponownie zarezerwować. Rezerwacje o statusie `PAST` nie są anulowane.
 
 Przykład: `DELETE /api/reservations/87`
 
