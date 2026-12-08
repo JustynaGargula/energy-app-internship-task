@@ -6,6 +6,7 @@
 - [Decyzje projektowe](#decyzje-projektowe)
 - [Dodatki](#dodatki)
 - [Korzystanie z aplikacji](#korzystanie-z-aplikacji)
+- [Testy](#testy)
 
 ## Opis aplikacji
 
@@ -61,3 +62,15 @@ Uruchomienie: `cd frontend`, `npm install`, `npm run dev`.
 ### Backend
 
 Uruchomienie z zainstalowanym Mavenem: `cd backend`, `mvn spring-boot:run`.
+
+# Testy
+
+Oprócz testów automatycznych (opisanych poniżej), aplikację testowano także ręcznie, aby upewnić się, że wszystkie funkcjonalności działają zgodnie z oczekiwaniami. Sprawdzono też wygląd aplikacji na różnych szerokościach ekranu.
+
+## Backend
+
+Stworzono testy integracyjne dla backendu, które sprawdzają poprawność działania poszczególnych komponentów, w tym pobierania danych o miksie energetycznym, wyszukiwania najczystszego okna ładowania oraz tworzenia i anulowania rezerwacji.
+
+## Frontend
+
+Stworzono testy integracyjne dla frontendowej części aplikacji, które sprawdzają poprawność wyświetlania danych, interakcji użytkownika oraz integracji z backendem. Testy te obejmują m.in. sprawdzenie poprawności wyświetlania wykresów, listy rezerwacji oraz formularza rezerwacji. Zrobiono testy samego frontendu na mockach danych, aby sprawdzić poprawność działania komponentów i interakcji użytkownika bez konieczności uruchamiania backendu, a także testy integracyjne z backendem, aby sprawdzić poprawność komunikacji między frontendem a backendem oraz poprawność wyświetlania danych pobranych z backendu.
