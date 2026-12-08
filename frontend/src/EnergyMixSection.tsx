@@ -153,15 +153,18 @@ function polarPoint(angle: number, centerX: number, centerY: number, radius: num
   return { x: centerX + radius * Math.cos(radians), y: centerY + radius * Math.sin(radians) }
 }
 
-function DayCard({ day }: { day: EnergyDay }) {
+function DayCard({ day, isCleanest }: { day: EnergyDay; isCleanest: boolean }) {
   const isUnavailable = day.status === 'UNAVAILABLE'
   return (
     <article className={`day-card${isUnavailable ? ' day-card-unavailable' : ''}`}>
       <div className="day-card-heading">
         <h2>{dayNames[day.date]}</h2>
-        <span className={`status-pill status-${day.status.toLowerCase()}`}>
-          {day.status === 'COMPLETE' ? 'Pełne dane' : day.status === 'PARTIAL' ? 'Częściowe dane' : 'Brak danych'}
-        </span>
+        <div className="day-card-badges">
+          <span className={`status-pill status-${day.status.toLowerCase()}`}>
+            {day.status === 'COMPLETE' ? 'Pełne dane' : day.status === 'PARTIAL' ? 'Częściowe dane' : 'Brak danych'}
+          </span>
+          {isCleanest && <span className="cleanest-day-pill">Najczystszy dzień</span>}
+        </div>
       </div>
       {isUnavailable ? (
         <div className="unavailable-state">Prognoza dla tego dnia nie jest jeszcze dostępna.</div>
@@ -204,6 +207,11 @@ export default function EnergyMixSection() {
     return () => controller.abort()
   }, [])
 
+  const cleanShares = data?.days
+    .map((day) => day.averageCleanEnergyPercentage)
+    .filter((percentage): percentage is number => percentage !== null) ?? []
+  const bestCleanShare = cleanShares.length > 0 ? Math.max(...cleanShares) : null
+
   return (
     <section className="energy-mix-section" aria-labelledby="page-title">
       <div className="section-intro">
@@ -216,7 +224,9 @@ export default function EnergyMixSection() {
       {error && <div className="message-card error-card" role="alert">{error}</div>}
       {data && (
         <div className="forecast-layout">
-          <div className="days-grid">{data.days.map((day) => <DayCard key={day.date} day={day} />)}</div>
+          <div className="days-grid">
+            {data.days.map((day) => <DayCard key={day.date} day={day} isCleanest={bestCleanShare !== null && day.averageCleanEnergyPercentage === bestCleanShare} />)}
+          </div>
         </div>
       )}
     </section>

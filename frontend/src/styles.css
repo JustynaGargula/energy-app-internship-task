@@ -186,6 +186,8 @@ h1 { margin-bottom: 0.65rem; font-family: Manrope, sans-serif; font-size: clamp(
 .day-card { min-width: 0; display: flex; flex-direction: column; padding: 1.45rem 1.25rem 1.2rem; border: 1px solid #e5eae2; border-radius: 18px; background: #fff; box-shadow: 0 10px 28px #2c432511; }
 .day-card-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.25rem; }
 .day-card-heading h2 { margin: 0; font-family: Manrope, sans-serif; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.035em; }
+.day-card-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.35rem; }
+.cleanest-day-pill { padding: 0.32rem 0.52rem; border-radius: 99px; background: #e8f4e5; color: #387244; font-size: 0.62rem; font-weight: 700; white-space: nowrap; }
 .status-pill { padding: 0.32rem 0.52rem; border-radius: 99px; font-size: 0.62rem; font-weight: 700; white-space: nowrap; }
 .status-complete { color: #426d46; background: #edf5e9; }
 .status-partial { color: #81652e; background: #f7f1df; }

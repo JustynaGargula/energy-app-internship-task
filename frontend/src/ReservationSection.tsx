@@ -762,7 +762,7 @@ export default function ReservationSection({ view }: { view: ReservationView }) 
             {sortedReservations.map((reservation) => {
               const cancelled = reservation.status === 'CANCELLED'
               return (
-                <li className="reservation-list-item" key={reservation.id}>
+                <li className="reservation-list-item" key={reservation.id} data-reservation-id={reservation.id}>
                   <div className="reservation-list-details">
                     <strong>{reservation.chargerName ?? 'Ładowarka'}</strong>
                     <span>{reservation.location ?? ''}</span>

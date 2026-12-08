@@ -88,7 +88,7 @@ export default function ChargingWindowSection() {
         <h2 id="charging-window-title">Znajdź najczystszy termin</h2>
         <p>Wybierz długość ładowania, a wskażemy proponowane okno czasowe spośród dwóch kolejnych dni.</p>
       </div>
-      <form className="charging-window-form" onSubmit={searchChargingWindow}>
+      <form className="charging-window-form" onSubmit={searchChargingWindow} noValidate>
         <label htmlFor="duration-hours">Czas ładowania</label>
         <div className="charging-window-controls">
           <div className="hour-stepper">
